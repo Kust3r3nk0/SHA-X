@@ -4,6 +4,7 @@
 **Version:** 0.2-draft  
 **Status:** Preliminary architecture proposal — incomplete and not approved as a final cryptographic standard  
 **Project name:** SHA-X  
+**Core implementation repository:** https://github.com/Kust3r3nk0/SHA-X-Core  
 **Target digest:** 1024 bits (128 bytes)  
 **Languages:** Russian / English
 
