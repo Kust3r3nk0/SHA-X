@@ -16,6 +16,13 @@ SHA-X is an experimental research project focused on designing an independent cr
 
 The project name remains **SHA-X**. “1024-bit” describes the target digest length, not a separate algorithm name. The proposed internal architecture is still under design; no security guarantees are claimed.
 
+## Repositories
+
+- **Main project and specification:** https://github.com/Kust3r3nk0/SHA-X
+- **Cryptographic core implementation:** https://github.com/Kust3r3nk0/SHA-X-Core
+
+The main repository owns the project concept and normative algorithm specification. SHA-X-Core owns the implementation, tests, test vectors, research experiments and benchmarks.
+
 ---
 
 # Русская версия
