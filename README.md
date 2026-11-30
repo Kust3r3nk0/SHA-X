@@ -1,237 +1,216 @@
 # SHA-X
 
-**Experimental Cryptographic Hash Architecture**  
+**Experimental Cryptographic Hash Function — 1024-bit Digest**  
 **Beyond Traditional Hashing. Toward a New Cryptographic Architecture.**
 
-[Русская версия](#русский) · [English version](#english)
+[Русская версия](#русская-версия) · [English version](#english-version)
 
 > **Project status:** Research / Experimental  
-> **Author:** Kust3r3nk0  
+> **Target digest size:** 1024 bits (128 bytes)  
+> **Machine word size:** 64 bits  
+> **Input block size:** 1024 bits (128 bytes)  
+> **Proposed internal state:** 2048 bits  
 > **Repository:** https://github.com/Kust3r3nk0/SHA-X
 
-SHA-X is an experimental research project exploring the design of an independent cryptographic hash function and the possible use of a rigorously evaluated hash construction in distributed systems and next-generation digital-asset infrastructure.
+SHA-X is an experimental research project focused on designing an independent cryptographic hash function with a 1024-bit output. The project aims to define a complete, reproducible construction and evaluate it through implementation testing and independent cryptanalysis.
 
-The project is at an early research stage. The parameters below describe the current design direction; they do not imply that a complete algorithm has already been implemented or that its security has been established.
+The project name remains **SHA-X**. “1024-bit” describes the target digest length, not a separate algorithm name. The proposed internal architecture is still under design; no security guarantees are claimed.
 
 ---
 
-# Русский
+# Русская версия
 
 ## 1. О проекте
 
-**SHA-X (Secure Hash Algorithm — X)** — экспериментальный проект по исследованию и разработке собственной криптографической хеш-системы.
+**SHA-X** — экспериментальный проект по разработке самостоятельной криптографической хеш-функции с целевой длиной итогового хеш-значения **1024 бита (128 байт)**.
 
-Основная идея — спроектировать самостоятельную математическую конструкцию хеш-функции, а не ограничиваться увеличением размера результата SHA-256 или механической заменой отдельных параметров существующего алгоритма.
+Название проекта остаётся SHA-X. Обозначение «1024-битная» относится к размеру выходного хеша, а не является новым названием алгоритма.
 
-Исследование охватывает преобразование входных данных, структуру раундов, функции смешивания, формирование итогового хеш-значения, анализ криптографических свойств и производительности.
+Задача проекта — разработать собственную математическую конструкцию, а не просто увеличить выход существующего SHA-алгоритма. Для этого предстоит определить внутреннее состояние, преобразования, раунды, обработку сообщений, кодирование и требования к безопасности.
 
 ## 2. Исходные параметры
 
-| Параметр | Текущее проектное решение |
-|---|---:|
-| Размер машинного слова | 64 бита |
-| Размер входного блока | 1024 бита |
-| Количество 64-битных слов в блоке | 16 |
-| Архитектурная ориентация | 64-битная |
-| Тип проекта | Криптографическая хеш-функция |
-| Статус | Экспериментальная разработка |
+| Параметр | Значение | Статус |
+|---|---:|---|
+| Название проекта | SHA-X | Зафиксировано |
+| Целевая длина хеша | **1024 бита** | Зафиксировано |
+| Размер машинного слова | 64 бита | Зафиксировано |
+| Размер входного блока | 1024 бита | Зафиксировано |
+| Слов во входном блоке | 16 | Следует из размера слова и блока |
+| Размер внутреннего состояния | 2048 бит | Предлагается |
+| Слов во внутреннем состоянии | 32 | Предлагается |
+| Конструкция | Sponge-подобная | Исследовательский кандидат |
+| Число раундов и формула перестановки | Не определены | Требуют проектирования |
 
-Размер итогового хеш-значения, количество раундов, начальные значения, константы и точные функции преобразования предстоит определить в математической спецификации.
+## 3. Не путать три размера
 
-## 3. Направления математического исследования
+- **1024-bit digest** — размер итогового результата.
+- **1024-bit input block** — количество входных данных, обрабатываемых за один шаг поглощения.
+- **2048-bit state** — предполагаемый размер внутреннего состояния.
 
-- Побитовые операции над 64-битными словами.
-- Циклические сдвиги и функции смешивания.
-- Нелинейные преобразования состояния.
-- Структура и количество раундов.
-- Инициализация внутреннего состояния.
-- Обработка сообщений и дополнение последнего блока.
-- Формирование итогового дайджеста.
-- Анализ дифференциальных и линейных свойств.
+Размер блока 1024 бита и 64-битные слова уже используются в SHA-512. Поэтому эти параметры сами по себе не являются новизной SHA-X. Самостоятельность проекта должна определяться полной конструкцией и свойствами её внутреннего преобразования.
 
-Все параметры должны быть формально определены, воспроизводимы и доступны для независимого анализа.
+## 4. Предлагаемая архитектура
 
-## 4. Цели криптографической оценки
+В качестве исследовательского кандидата рассматривается состояние шириной 2048 бит, состоящее из 32 слов по 64 бита. Оно делится на две части:
 
-SHA-X должна пройти исследование как самостоятельная криптографическая конструкция. Основные критерии:
+| Часть | Размер | Назначение |
+|---|---:|---|
+| Rate | 1024 бита | Поглощение входных блоков и получение результата |
+| Capacity | 1024 бита | Внутренняя область состояния |
 
-1. **Стойкость к поиску прообраза (preimage resistance).**
-2. **Стойкость ко второму прообразу (second-preimage resistance).**
-3. **Стойкость к коллизиям (collision resistance).**
-4. **Лавинный эффект:** изменение входных данных должно статистически приводить к существенному изменению выходного значения.
-5. **Отсутствие выявленных структурных и статистических смещений.**
-6. **Корректность и воспроизводимость реализации.**
-7. **Практическая производительность на 64-битных платформах.**
+Целевая длина дайджеста — 1024 бита. Такой профиль совместим с исследованием Sponge-подобного режима, но сам по себе не доказывает безопасность.
 
-Это исследовательские цели, а не заявления о достигнутой криптографической стойкости. До независимого криптоанализа SHA-X не следует использовать для защиты реальных активов или критически важных данных.
+## 5. Криптографические цели
 
-## 5. Возможное применение в распределённых системах
+SHA-X должна пройти исследование на предмет:
 
-Отдельное направление исследования — применение SHA-X в качестве хеш-компонента распределённой инфраструктуры.
+1. стойкости к поиску прообраза;
+2. стойкости ко второму прообразу;
+3. стойкости к коллизиям;
+4. качества диффузии и лавинного эффекта;
+5. устойчивости к дифференциальному, линейному и алгебраическому анализу;
+6. отсутствия известных структурных слабостей;
+7. корректности и воспроизводимости независимых реализаций.
 
-Потенциальные области применения:
+Длина результата 1024 бита сама по себе не доказывает криптографическую стойкость. В идеализированной модели случайного 1024-битного хеша классический поиск коллизии имеет порядок \(2^{512}\), но фактическая стойкость зависит от конструкции и может быть значительно ниже.
 
-- идентификаторы транзакций и блоков;
-- хеширование содержимого блоков;
-- узлы и корни деревьев Меркла;
-- проверка целостности данных;
-- адресация и идентификация объектов;
-- компоненты протоколов распределённого реестра.
+## 6. Возможное применение
 
-Хеш-функция не заменяет цифровые подписи, протокол консенсуса, сетевую защиту или экономическую модель. Эти компоненты должны проектироваться и анализироваться отдельно.
+После завершения спецификации и независимой оценки SHA-X может исследоваться как компонент:
 
-## 6. Исследовательская концепция криптовалют нового поколения
+- идентификаторов транзакций и блоков;
+- деревьев Меркла;
+- проверки целостности данных;
+- распределённых реестров;
+- экспериментальных криптовалютных протоколов.
 
-Долгосрочная гипотеза проекта — изучить возможность создания самостоятельной блокчейн-платформы, в которой SHA-X станет одним из базовых криптографических компонентов.
+Хеш-функция не заменяет цифровые подписи, консенсус, сетевую защиту или экономическую модель. Эти компоненты должны проектироваться и анализироваться отдельно.
 
-Предполагаемое разделение архитектуры:
+## 7. Этапы разработки
 
-| Уровень | Назначение |
-|---|---|
-| SHA-X Hash Layer | Хеширование и идентификация данных |
-| Transaction Layer | Формирование и проверка транзакций |
-| Block Layer | Формирование блоков и связь между ними |
-| Consensus Layer | Согласование состояния между узлами |
-| Security Layer | Подписи, авторизация и проверки |
-| Network Layer | Обмен данными между узлами |
+- [x] Сохранить название проекта SHA-X.
+- [x] Зафиксировать целевой 1024-битный дайджест.
+- [x] Зафиксировать 64-битное машинное слово.
+- [x] Зафиксировать входной блок 1024 бита.
+- [ ] Утвердить внутреннее состояние и режим конструкции.
+- [ ] Определить формат сообщения, padding и domain separation.
+- [ ] Спроектировать перестановку и раундовые функции.
+- [ ] Обосновать число раундов и константы.
+- [ ] Завершить нормативную математическую спецификацию.
+- [ ] Создать эталонную реализацию и тестовые векторы.
+- [ ] Провести независимый криптоанализ и аудит.
+- [ ] Исследовать интеграцию в распределённый реестр.
 
-Возможная последовательность развития:
+## 8. Документация
 
-**SHA-X → криптографическая библиотека → прототип распределённого реестра → экспериментальная цифровая валюта.**
+- [Предварительная математическая спецификация SHA-X](docs/SHA-X-SPECIFICATION.md)
 
-Создание криптовалюты не является доказательством безопасности хеш-функции. Перед использованием в реальной сети необходимы независимый аудит криптографии, анализ протокола, тестирование атак и оценка экономических стимулов.
+## 9. Принципы проекта
 
-## 7. План разработки
-
-- [ ] Зафиксировать полную математическую спецификацию.
-- [ ] Определить размер дайджеста и формат входного сообщения.
-- [ ] Спроектировать расписание ключей/слов и раундовые функции (если применимо).
-- [ ] Определить padding, обработку длины сообщения и порядок байтов.
-- [ ] Подготовить тестовые векторы.
-- [ ] Создать эталонную программную реализацию.
-- [ ] Провести тестирование корректности и граничных случаев.
-- [ ] Выполнить статистические и криптоаналитические исследования.
-- [ ] Измерить производительность и потребление ресурсов.
-- [ ] Подготовить независимый аудит.
-- [ ] Только после этого исследовать интеграцию в распределённый реестр.
-
-## 8. Принципы проекта
-
-- Математическая определённость вместо маркетинговых обещаний.
-- Воспроизводимые результаты и открытые тесты.
-- Разделение исследовательских гипотез и подтверждённых свойств.
-- Безопасность важнее производительности.
-- Независимая проверка до практического применения.
+- математическая определённость вместо неподтверждённых обещаний;
+- воспроизводимые реализации и тестовые векторы;
+- открытая фиксация ограничений и отрицательных результатов;
+- независимый криптоанализ;
+- безопасность важнее скорости и маркетинга.
 
 ---
 
-# English
+# English version
 
 ## 1. About
 
-**SHA-X (Secure Hash Algorithm — X)** is an experimental research project focused on the design of an independent cryptographic hash system.
+**SHA-X** is an experimental research project focused on designing an independent cryptographic hash function with a target digest length of **1024 bits (128 bytes)**.
 
-The central idea is to develop a distinct mathematical hash construction rather than merely increasing SHA-256's output size or mechanically changing parameters in an existing algorithm.
+The project name remains SHA-X. “1024-bit” describes the target output size; it is not a separate algorithm name.
 
-The research covers input transformation, round structure, mixing functions, digest generation, cryptographic evaluation and implementation performance.
+The goal is to develop a distinct mathematical construction rather than merely increasing the output size of an existing SHA algorithm. This requires defining the internal state, transformations, rounds, message processing, encoding and security requirements.
 
-## 2. Initial design parameters
+## 2. Initial parameters
 
-| Parameter | Current design direction |
-|---|---:|
-| Machine word size | 64 bits |
-| Input block size | 1024 bits |
-| Number of 64-bit words per block | 16 |
-| Architecture | 64-bit |
-| Project type | Cryptographic hash function |
-| Status | Experimental development |
+| Parameter | Value | Status |
+|---|---:|---|
+| Project name | SHA-X | Confirmed |
+| Target digest size | **1024 bits** | Confirmed |
+| Machine word size | 64 bits | Confirmed |
+| Input block size | 1024 bits | Confirmed |
+| Words per input block | 16 | Derived from word and block sizes |
+| Internal state width | 2048 bits | Proposed |
+| Words in internal state | 32 | Proposed |
+| Construction | Sponge-like | Research candidate |
+| Round count and permutation | Undefined | Require design |
 
-The digest size, number of rounds, initial values, constants and exact transformation functions remain to be specified.
+## 3. Three distinct dimensions
 
-## 3. Mathematical research areas
+- **1024-bit digest** — the size of the final output.
+- **1024-bit input block** — the amount of input processed during one absorption step.
+- **2048-bit state** — the proposed width of the internal state.
 
-- Bitwise operations on 64-bit words.
-- Rotations and mixing functions.
-- Nonlinear state transformations.
-- Round structure and round count.
-- Internal-state initialization.
-- Message processing and final-block padding.
-- Digest generation.
-- Differential and linear cryptanalysis.
+The combination of 64-bit words and 1024-bit input blocks is already used by SHA-512. These parameters alone are therefore not novel. SHA-X must be distinguished by its complete construction and the properties of its internal transformation.
 
-Every parameter must be formally specified, reproducible and open to independent review.
+## 4. Proposed architecture
 
-## 4. Cryptographic evaluation objectives
+A 2048-bit internal state, composed of 32 64-bit words, is considered as a research candidate. It is divided into two portions:
 
-SHA-X is intended to be evaluated as an independent cryptographic construction. Key criteria include:
+| Portion | Size | Purpose |
+|---|---:|---|
+| Rate | 1024 bits | Input absorption and output extraction |
+| Capacity | 1024 bits | Internal state portion |
 
-1. **Preimage resistance.**
-2. **Second-preimage resistance.**
-3. **Collision resistance.**
-4. **Avalanche effect:** input changes should produce substantial output changes under statistical testing.
-5. **No identified structural or statistical biases.**
-6. **Correctness and reproducibility of implementations.**
-7. **Practical performance on 64-bit platforms.**
+The target digest is 1024 bits. This profile supports investigation of a sponge-like mode, but does not by itself establish security.
 
-These are research objectives, not established security claims. SHA-X should not be used to protect real assets or critical data before independent cryptanalysis.
+## 5. Cryptographic objectives
 
-## 5. Potential use in distributed systems
+SHA-X must be investigated for:
 
-A separate research direction is the use of SHA-X as a hash component within distributed infrastructure.
+1. preimage resistance;
+2. second-preimage resistance;
+3. collision resistance;
+4. diffusion quality and avalanche behavior;
+5. resistance to differential, linear and algebraic analysis;
+6. absence of known structural weaknesses;
+7. correctness and reproducibility of independent implementations.
 
-Potential applications include:
+A 1024-bit output does not by itself establish cryptographic security. In an idealized model of a random 1024-bit hash, classical generic collision search requires on the order of \(2^{512}\) work, but actual security depends on the construction and may be substantially lower.
 
-- Transaction and block identifiers.
-- Block-content hashing.
-- Merkle tree nodes and roots.
-- Data-integrity verification.
-- Object addressing and identification.
-- Components of distributed-ledger protocols.
+## 6. Potential applications
 
-A hash function does not replace digital signatures, consensus, network security or an economic model. These components require separate design and evaluation.
+After completion of the specification and independent evaluation, SHA-X may be investigated as a component for:
 
-## 6. Research concept: next-generation cryptocurrencies
+- transaction and block identifiers;
+- Merkle trees;
+- data-integrity verification;
+- distributed ledgers;
+- experimental cryptocurrency protocols.
 
-The long-term hypothesis is to investigate an independently designed blockchain platform in which SHA-X serves as one of its foundational cryptographic components.
-
-Proposed architectural layers:
-
-| Layer | Purpose |
-|---|---|
-| SHA-X Hash Layer | Hashing and data identification |
-| Transaction Layer | Transaction creation and validation |
-| Block Layer | Block construction and chain linking |
-| Consensus Layer | Agreement on network state |
-| Security Layer | Signatures, authorization and verification |
-| Network Layer | Communication between nodes |
-
-Potential development path:
-
-**SHA-X → cryptographic library → distributed-ledger prototype → experimental digital currency.**
-
-A cryptocurrency implementation does not prove the security of its underlying hash function. Independent cryptographic audits, protocol analysis, adversarial testing and economic-incentive evaluation are necessary before any real-world deployment.
+A hash function does not replace digital signatures, consensus, network security or an economic model. Those components require separate design and analysis.
 
 ## 7. Development roadmap
 
-- [ ] Complete the mathematical specification.
-- [ ] Define digest size and input-message format.
-- [ ] Design the word schedule and round functions, if applicable.
-- [ ] Specify padding, message-length handling and byte order.
-- [ ] Prepare test vectors.
-- [ ] Implement a reference version.
-- [ ] Test correctness and edge cases.
-- [ ] Conduct statistical testing and cryptanalysis.
-- [ ] Benchmark performance and resource usage.
-- [ ] Obtain independent review.
-- [ ] Only then investigate distributed-ledger integration.
+- [x] Keep the project name SHA-X.
+- [x] Fix the target 1024-bit digest.
+- [x] Fix the 64-bit machine word.
+- [x] Fix the 1024-bit input block.
+- [ ] Approve the internal state and construction mode.
+- [ ] Define message encoding, padding and domain separation.
+- [ ] Design the permutation and round functions.
+- [ ] Justify the round count and constants.
+- [ ] Complete the normative mathematical specification.
+- [ ] Create a reference implementation and test vectors.
+- [ ] Conduct independent cryptanalysis and audit.
+- [ ] Investigate distributed-ledger integration.
 
-## 8. Project principles
+## 8. Documentation
 
-- Mathematical precision over marketing claims.
-- Reproducible results and open tests.
-- Clear separation of hypotheses and verified properties.
-- Security before performance.
-- Independent review before practical deployment.
+- [Preliminary SHA-X mathematical specification](docs/SHA-X-SPECIFICATION.md)
+
+## 9. Project principles
+
+- mathematical precision instead of unsupported claims;
+- reproducible implementations and test vectors;
+- transparent documentation of limitations and negative results;
+- independent cryptanalysis;
+- security before speed or marketing.
 
 ---
 
@@ -241,4 +220,4 @@ SHA-X is an experimental research project. It is not currently presented as a st
 
 ## License
 
-No license has been selected yet. All rights and permissions should be clarified by the project author before reuse or redistribution.
+No license has been selected yet. Reuse and redistribution permissions remain to be determined by the project author.
