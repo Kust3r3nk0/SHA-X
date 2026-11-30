@@ -1,99 +1,100 @@
 # SHA-X — Preliminary Mathematical Specification
 
 **Document ID:** SHA-X-SPEC-001  
-**Version:** 0.1-draft  
-**Status:** Preliminary architecture proposal — not a complete or approved algorithm  
-**Project:** [Kust3r3nk0/SHA-X](https://github.com/Kust3r3nk0/SHA-X)  
-**Languages:** Русский / English
+**Version:** 0.2-draft  
+**Status:** Preliminary architecture proposal — incomplete and not approved as a final cryptographic standard  
+**Project name:** SHA-X  
+**Target digest:** 1024 bits (128 bytes)  
+**Languages:** Russian / English
 
-> **Important:** This document defines a research candidate and records open design decisions. It does not claim that SHA-X is implemented, cryptographically secure, standardized, or suitable for protecting real assets. The core permutation is intentionally marked as unfinished; until it is precisely defined and analyzed, there is no complete SHA-X hash function.
+> **Security notice:** SHA-X is an experimental design. This document does not define a complete hash function because the core permutation is not yet specified. No security guarantees are made. Do not use this design to protect real assets, production systems or critical data.
 
 ---
 
 # Русская версия
 
-## 1. Назначение документа
+## 1. Назначение и терминология
 
-Этот документ фиксирует предварительную математическую архитектуру SHA-X и задаёт единый язык для дальнейшей разработки, реализации и криптоанализа.
+Эта спецификация фиксирует текущие решения по SHA-X и определяет предварительную архитектуру для дальнейшего математического проектирования.
 
-Цель этапа — не объявить новый алгоритм готовым, а превратить исходную идею в проверяемую спецификацию: определить размеры данных и состояния, правила кодирования, модель обработки сообщений, границы неизвестных параметров и порядок их утверждения.
+Название проекта — **SHA-X**. Целевая длина результата — **1024 бита (128 байт)**. Обозначение «1024-битная» описывает размер дайджеста, а не отдельное имя алгоритма.
 
-## 2. Статус решений
+Необходимо различать:
 
-В спецификации используются три статуса:
+- **размер входного блока** — количество бит, обрабатываемых за один шаг;
+- **размер внутреннего состояния** — объём данных, преобразуемых ядром алгоритма;
+- **размер дайджеста** — длина выдаваемого хеш-значения.
 
-- **Зафиксировано** — решение уже принято в рамках проекта.
-- **Предлагается** — кандидат для следующей исследовательской итерации; требует утверждения автором.
-- **Не определено** — параметр нельзя безопасно или однозначно зафиксировать без проектирования и анализа.
+Эти величины могут совпадать, но не обязаны совпадать.
+
+## 2. Статус проектных решений
+
+В документе используются статусы:
+
+- **Зафиксировано** — решение согласовано в проекте.
+- **Предлагается** — исследовательский кандидат, требующий дальнейшей проверки.
+- **Не определено** — параметр пока не спроектирован.
 
 ### 2.1 Зафиксированные параметры
 
 | Параметр | Значение | Статус |
 |---|---:|---|
+| Название | SHA-X | Зафиксировано |
+| Целевая длина дайджеста | 1024 бита | Зафиксировано |
 | Размер машинного слова | 64 бита | Зафиксировано |
 | Размер входного блока | 1024 бита | Зафиксировано |
-| Число слов во входном блоке | 16 × 64 бита | Следует из двух параметров выше |
-| Ориентация реализации | 64-битная | Зафиксировано |
+| Слов во входном блоке | 16 × 64 бита | Следует из параметров |
 
-**Важное замечание о новизне.** Пара слов 64 бита / блок 1024 бита уже используется семейством SHA-512. Поэтому эти два значения сами по себе не являются отличием SHA-X. Отличия должны находиться в полной конструкции: внутреннем состоянии, способе поглощения данных, перестановке, раундовых функциях, доменном разделении и формальных свойствах.
-
-### 2.2 Предлагаемый профиль SHA-X-1024
-
-Ниже приведён кандидат архитектуры для исследования. Он не считается окончательно утверждённым.
+### 2.2 Предлагаемый архитектурный профиль
 
 | Параметр | Кандидат | Статус |
 |---|---:|---|
-| Размер внутреннего состояния | 2048 бит | Предлагается |
-| Число 64-битных слов состояния | 32 | Предлагается |
-| Скорость поглощения (rate, r) | 1024 бита | Предлагается |
-| Ёмкость (capacity, c) | 1024 бита | Предлагается |
-| Размер выходного дайджеста (d) | 1024 бита | Предлагается |
-| Тип конструкции | Sponge-подобная | Предлагается |
+| Внутреннее состояние | 2048 бит | Предлагается |
+| Слов состояния | 32 × 64 бита | Предлагается |
+| Rate | 1024 бита | Предлагается |
+| Capacity | 1024 бита | Предлагается |
+| Digest | 1024 бита | Зафиксировано |
+| Режим | Sponge-подобный | Предлагается |
 | Основная перестановка | P_X: 2048 → 2048 бит | Не определена |
 | Число раундов | TBD | Не определено |
 
-Профиль удовлетворяет соотношению:
+В предлагаемом профиле:
 
 \[
 b = r + c = 2048 = 1024 + 1024.
 \]
 
-Выходной дайджест длиной 1024 бита в этом профиле занимает 16 64-битных слов.
+Размер дайджеста равен rate:
 
-### 2.3 Почему исследуется Sponge-подход
+\[
+d = r = 1024.
+\]
 
-Sponge-конструкция разделяет состояние на две части:
-
-- **rate (r)** — область, через которую поступают блоки сообщения и из которой выдаётся результат;
-- **capacity (c)** — внутренняя область состояния, не выдаваемая напрямую.
-
-Для кандидата SHA-X-1024 предполагается r = 1024 бит и c = 1024 бит. Это даёт состояние из 32 слов по 64 бита.
-
-Sponge — уже известная конструкция, применяемая, в частности, в SHA-3. Поэтому использование самого подхода Sponge не является самостоятельной научной новизной SHA-X. Исследовательская задача — определить собственную перестановку P_X, доказать корректность выбранного режима и проверить его криптографические свойства.
+**Важно о новизне:** 64-битные слова и 1024-битные блоки уже используются в SHA-512. Поэтому отличие SHA-X должно заключаться не в этих двух параметрах, а в самостоятельной конструкции и математически исследованном внутреннем преобразовании.
 
 ## 3. Математические обозначения
 
 Пусть:
 
-- \(w = 64\) — размер слова;
-- \(b = 2048\) — предлагаемый размер состояния;
-- \(r = 1024\) — предлагаемый rate;
-- \(c = 1024\) — предлагаемая capacity;
-- \(d = 1024\) — предлагаемый размер результата;
+- \(w=64\) — размер слова;
+- \(b=2048\) — предлагаемый размер состояния;
+- \(r=1024\) — предлагаемый размер rate;
+- \(c=1024\) — предлагаемая capacity;
+- \(d=1024\) — целевая длина дайджеста;
 - \(M\) — входное сообщение;
 - \(A\) — внутреннее состояние;
-- \(P_X\) — проектируемая перестановка состояния.
+- \(P_X\) — перестановка, которую предстоит спроектировать.
 
-Все операции над словами выполняются над беззнаковыми 64-битными значениями.
+Все слова трактуются как беззнаковые 64-битные значения.
 
 ### 3.1 Арифметика слов
 
-Для слов \(x,y \in \{0,1\}^{64}\):
+Для \(x,y \in \{0,1\}^{64}\) определяются:
 
-- XOR: \(x \oplus y\) — побитовое исключающее ИЛИ;
-- AND: \(x \land y\) — побитовое И;
-- NOT: \(\neg x\) — побитовое отрицание в пределах 64 бит;
-- сложение: \(x + y \pmod {2^{64}}\);
+- XOR: \(x \oplus y\);
+- AND: \(x \land y\);
+- NOT: \(\neg x\), ограниченное 64 битами;
+- сложение: \(x+y \pmod{2^{64}}\);
 - циклический сдвиг вправо: \(\operatorname{ROTR}(x,n)\).
 
 \[
@@ -103,63 +104,61 @@ Sponge — уже известная конструкция, применяем�
 \quad 0 \le n < 64.
 \]
 
-Реализация обязана явно ограничивать результаты арифметики 64 битами. Переполнение при сложении является частью определения операции, а не ошибкой.
+Операции должны иметь одинаковую семантику во всех реализациях. Переполнение сложения по модулю \(2^{64}\) является намеренным.
 
 ### 3.2 Представление состояния
 
-Предлагаемое состояние — массив из 32 слов:
+Предлагается состояние:
 
 \[
-A = (A_0,A_1,\ldots,A_{31}).
+A=(A_0,A_1,\ldots,A_{31}),
 \]
 
-Оно содержит ровно 2048 бит. Первые 16 слов образуют rate-часть, следующие 16 — capacity-часть:
+где каждое \(A_i\) — 64-битное слово.
+
+Разделение состояния:
 
 \[
-A = A_{rate} \parallel A_{capacity}.
+A=A_{rate}\parallel A_{capacity},
 \]
 
-Здесь \(A_{rate}\) и \(A_{capacity}\) имеют размер по 1024 бита.
+где каждая часть имеет 1024 бита.
 
-## 4. Кодирование входного сообщения
+Порядок слов и порядок байтов должен быть одинаковым во всех реализациях. В данной предварительной спецификации для сериализации предлагается big-endian: старший байт первым.
 
-Чтобы исключить неоднозначность между сообщениями и различными режимами применения, предлагается использовать фиксированный заголовок.
+## 4. Формат сообщения
 
-### 4.1 Формат заголовка
+Для байтового API входом является последовательность байтов \(M\). Число бит входа:
 
-Для кандидатной версии 0.1:
+\[
+L_M=8\cdot |M|.
+\]
+
+Для устранения неоднозначности между разными применениями предлагается добавить фиксированный заголовок и идентификатор домена.
+
+### 4.1 Предварительный формат заголовка
 
 | Поле | Размер | Кодирование |
 |---|---:|---|
 | Magic | 32 бита | ASCII SHAX |
 | Версия | 8 бит | 0x01 |
-| Идентификатор функции | 8 бит | 0x01 для SHA-X-1024 |
-| Идентификатор домена | 32 бита | Беззнаковое целое, big-endian |
-| Длина сообщения | 128 бит | Длина в битах, big-endian |
+| Идентификатор профиля | 8 бит | 0x01 |
+| Domain ID | 32 бита | unsigned big-endian |
+| Длина сообщения | 128 бит | длина в битах, big-endian |
 
-Все целые поля кодируются в порядке big-endian: старший байт первым.
+Поле длины содержит \(L_M\), а не длину заголовка вместе с сообщением.
 
-Для байтового входного API длина сообщения определяется как:
-
-\[
-L = 8 \cdot |M|,
-\]
-
-где \(|M|\) — число байтов сообщения. Значение \(L\) должно помещаться в беззнаковое 128-битное поле.
-
-Полный вход до дополнения:
+Полное кодируемое значение:
 
 \[
-N = Header \parallel M.
+N=Header\parallel M.
 \]
 
-Формат заголовка — предварительное решение. Его необходимо проверить на совместимость с выбранным способом дополнения и на отсутствие неоднозначностей при будущих расширениях.
+Этот заголовок является проектным предложением. Его формат должен быть окончательно зафиксирован до публикации стабильных тестовых векторов.
 
-### 4.2 Разделение доменов
+### 4.2 Domain separation
 
-Идентификатор домена должен отличать разные виды данных, даже если их байтовое содержимое совпадает.
-
-Предварительный реестр:
+Domain ID позволяет отделить данные разных типов. Предварительный реестр:
 
 | Domain ID | Назначение |
 |---:|---|
@@ -170,117 +169,103 @@ N = Header \parallel M.
 | 0x00000005 | Внутренний узел дерева Меркла |
 | 0x00000006 | Корень состояния |
 
-Этот реестр является предложением. Значения должны быть зарезервированы и документированы до их использования в протоколе. Для дерева Меркла дополнительно потребуется однозначное кодирование типа узла и длины каждого элемента.
+Реестр требует дальнейшего утверждения. Для протокольных объектов дополнительно требуется каноническая сериализация: один логический объект должен всегда преобразовываться в одну и ту же последовательность байтов.
 
 ## 5. Дополнение сообщения
 
-В качестве кандидата рассматривается правило вида \(pad10^*1\): к входу добавляется начальный бит 1, затем ноль или более нулевых битов, затем завершающий бит 1, так чтобы итоговая длина была кратна rate.
+В качестве кандидата рассматривается sponge-padding \(pad10^*1\).
 
 Пусть длина \(N\) равна \(L\) битам. Определим:
 
 \[
-k = (-L-2) \bmod 1024,
+k=(-L-2)\bmod 1024,
 \]
 
-где выбирается наименьшее неотрицательное значение k. Тогда:
+где \(k\) — наименьшее неотрицательное целое. Тогда:
 
 \[
-Pad(N) = N \parallel 1 \parallel 0^k \parallel 1.
+Pad(N)=N\parallel 1\parallel 0^k\parallel 1.
 \]
 
-Полученная длина кратна 1024 битам.
+В результате общая длина кратна 1024 битам.
 
-**Примечание:** правило дополнения должно быть зафиксировано вместе с точным форматом заголовка и протестировано на граничных длинах. Нельзя менять padding после появления опубликованных тестовых векторов без изменения версии алгоритма.
+Правило должно быть реализовано строго одинаково во всех языках программирования. Необходимы тесты на длинах около границ блока: 0, 1, 1023, 1024, 1025, а также для сообщений из нескольких блоков. Заголовок входит в последовательность, к которой применяется padding.
 
-## 6. Предлагаемая модель поглощения и выдачи
+## 6. Предлагаемая модель обработки
 
-На этом этапе задаётся только внешний режим. Перестановка \(P_X\) пока не определена.
+Этот раздел описывает внешний режим Sponge-кандидата. Он не является полной спецификацией до определения перестановки \(P_X\).
 
 ### 6.1 Начальное состояние
 
-Кандидатное начальное состояние:
+Кандидат:
 
 \[
-A^{(0)} = 0^{2048}.
+A^{(0)}=0^{2048}.
 \]
 
-Это предложение, а не утверждённое решение. При необходимости можно исследовать фиксированный публичный IV, однако его происхождение и кодирование должны быть прозрачными и воспроизводимыми.
+Нулевое начальное состояние пока является предложением. Альтернативой может быть фиксированный публичный IV с документированным способом получения. Выбор нельзя делать произвольно: он должен быть обоснован, однозначен и воспроизводим.
 
-### 6.2 Поглощение (absorb)
+### 6.2 Поглощение блоков
 
-Дополненное сообщение делится на блоки \(B_i\) длиной 1024 бита.
-
-Каждый блок интерпретируется как 16 слов:
-
-\[
-B_i = (m_0,m_1,\ldots,m_{15}).
-\]
+Дополненная последовательность разбивается на блоки \(B_i\), каждый размером 1024 бита.
 
 Для каждого блока:
 
-1. Выполнить XOR блока с первыми 16 словами состояния.
-2. Не изменять capacity напрямую на этапе ввода.
-3. Применить полную перестановку \(P_X\) ко всем 32 словам.
-
-Векторная запись:
-
 \[
-A_{rate} \leftarrow A_{rate} \oplus B_i,
+A_{rate}\leftarrow A_{rate}\oplus B_i,
 \]
 
-\[
-A \leftarrow P_X(A).
-\]
-
-Порядок обработки блоков — строго последовательный.
-
-### 6.3 Выдача результата (squeeze)
-
-Для кандидатного дайджеста длиной 1024 бита предлагается сериализовать первые 16 слов итогового состояния:
+после чего применяется полная перестановка:
 
 \[
-Digest = A_0 \parallel A_1 \parallel \cdots \parallel A_{15}.
+A\leftarrow P_X(A).
 \]
 
-Каждое слово сериализуется как 8 байтов в порядке big-endian.
+Блок интерпретируется как 16 слов по 64 бита. Обработка блоков выполняется строго последовательно.
 
-Это определяет только внешнюю схему вывода. Дайджест нельзя считать результатом SHA-X до тех пор, пока не будет спроектирована и зафиксирована перестановка \(P_X\).
+### 6.3 Выдача дайджеста
 
-## 7. Перестановка P_X — центральная незавершённая часть
-
-Перестановка должна быть биективным отображением:
+После обработки последнего блока предлагается выдать первые 1024 бита состояния:
 
 \[
-P_X : \{0,1\}^{2048} \rightarrow \{0,1\}^{2048}.
+Digest=A_0\parallel A_1\parallel\cdots\parallel A_{15}.
 \]
 
-Она должна принимать 32 слова по 64 бита и возвращать 32 слова того же размера.
+Каждое слово сериализуется как 8 байтов big-endian. Итоговая длина — ровно 128 байт.
 
-### 7.1 Требования к проектированию
+Такое определение выхода станет нормативным только после утверждения порядка слов, перестановки и тестовых векторов.
 
-Будущая конструкция должна определить:
+## 7. Перестановка P_X — незавершённое ядро
 
-- точную последовательность раундов;
-- нелинейные преобразования;
-- диффузионные операции;
-- перестановку индексов слов;
-- таблицу раундовых констант или алгоритм их получения;
-- число раундов и обоснование запаса безопасности;
-- точный порядок операций и их параметры.
+Требуется определить биективное преобразование:
 
-### 7.2 Направления для экспериментирования
+\[
+P_X:\{0,1\}^{2048}\rightarrow\{0,1\}^{2048}.
+\]
 
-Для проектирования могут исследоваться:
+Перестановка принимает и возвращает массив из 32 слов по 64 бита.
 
-- ARX-комбинации: сложение по модулю \(2^{64}\), циклические сдвиги и XOR;
-- нелинейные булевы функции;
-- межсловная диффузия;
-- перестановки 32 слов;
-- симметричное и асимметричное расписание раундов.
+### 7.1 Обязательные элементы спецификации P_X
 
-Нельзя считать случайный набор операций безопасной перестановкой. Требуется доказать биективность и исследовать дифференциальные, линейные, алгебраические и другие структурные свойства.
+Нужно формально определить:
 
-### 7.3 Что пока не определено
+1. точное число раундов;
+2. формулу каждого раунда;
+3. нелинейные функции;
+4. операции распространения изменений между словами;
+5. перестановку индексов слов;
+6. раундовые константы и способ их получения;
+7. порядок операций;
+8. доказательство биективности;
+9. обоснование запаса раундов.
+
+### 7.2 Исследуемые направления
+
+Можно исследовать ARX-преобразования, нелинейные булевы функции, межсловную диффузию, перестановки слов и смешанные схемы.
+
+Нельзя считать набор XOR, сдвигов и сложений автоматически безопасной конструкцией. Каждое изменение должно анализироваться на предмет дифференциальных и линейных характеристик, алгебраических свойств и структурных слабостей.
+
+### 7.3 Текущий статус
 
 | Элемент | Статус |
 |---|---|
@@ -289,121 +274,102 @@ P_X : \{0,1\}^{2048} \rightarrow \{0,1\}^{2048}.
 | Раундовые константы | Не определены |
 | Расписание слов | Не определено |
 | Доказательство биективности | Отсутствует |
-| Криптоанализ reduced-round вариантов | Не проводился |
+| Анализ сокращённых раундов | Не проводился |
 | Криптоанализ полной конструкции | Не проводился |
 
-Пока этот раздел не заполнен точными формулами, независимая реализация SHA-X невозможна.
+Пока P_X не определена полностью, реализация SHA-X не может считаться соответствующей спецификации.
 
-## 8. Предварительные ориентиры безопасности
+## 8. Предварительные ориентиры стойкости
 
-Если рассматривать предложенный Sponge-профиль как идеальную случайную перестановку, параметры \(c=1024\) и \(d=1024\) дают следующие ориентиры для классических generic-атак:
+Для идеализированной Sponge-модели с \(c=1024\) и выходом \(d=1024\) классические generic-оценки дают ориентир порядка:
 
-- коллизии: порядок \(2^{512}\);
-- прообраз: порядок \(2^{1024}\).
+- поиск коллизии — \(2^{512}\);
+- поиск прообраза — до порядка \(2^{1024}\) в идеализированной модели.
 
-Это идеализированные оценки режима, а не доказанные характеристики SHA-X. Реальная стойкость определяется качеством \(P_X\), корректностью реализации, выбранной моделью атак и всеми деталями конструкции. Любая структурная слабость может существенно снизить эти оценки.
+Это оценки для идеализированной модели, а не доказанные свойства SHA-X. Фактическая стойкость зависит от перестановки, режима, деталей кодирования и возможных структурных атак.
 
-Размер дайджеста не следует путать с уровнем безопасности. 1024-битный выход сам по себе не гарантирует 512 бит стойкости к коллизиям.
+Нельзя делать вывод о безопасности только по длине дайджеста. Например, 1024-битный выход не гарантирует 512-битную стойкость к коллизиям, если внутренняя конструкция имеет слабости.
 
-## 9. План криптоанализа и тестирования
+## 9. План тестирования и криптоанализа
 
-Статистические тесты необходимы, но не доказывают криптографическую стойкость. Они должны дополняться структурным криптоанализом.
+### 9.1 Корректность
 
-### 9.1 Функциональная корректность
-
-- пустое сообщение;
-- сообщения длиной 1 и 2 байта;
-- длины около границы rate: 127, 128, 129 байт;
+- пустой вход;
+- 1- и 2-байтовые сообщения;
+- длины около границ 1024-битного блока;
 - несколько полных блоков;
-- длинные входы;
-- повторяемость результата;
-- одинаковые сообщения с разными Domain ID;
-- тесты сериализации big-endian;
-- тесты переполнения и граничных значений длины.
+- длинные сообщения;
+- повторяемость результатов;
+- разные Domain ID при одинаковом сообщении;
+- проверка big-endian сериализации;
+- тесты граничных значений длины.
 
 ### 9.2 Статистические исследования
 
 - распределение нулевых и единичных битов;
 - частоты выходных байтов;
 - лавинный эффект;
-- корреляция между входными и выходными битами;
-- зависимость от позиции изменённого бита;
-- проверка на повторяющиеся и структурированные входы.
+- корреляция входных и выходных битов;
+- влияние позиции изменённого бита;
+- повторяющиеся и структурированные сообщения.
 
-### 9.3 Криптоанализ
+Статистические тесты не доказывают криптографическую стойкость. Они выявляют часть возможных дефектов и должны идти вместе с криптоанализом.
+
+### 9.3 Структурный криптоанализ
 
 - дифференциальный анализ;
 - линейный анализ;
 - поиск низковероятных дифференциальных характеристик;
-- rotational cryptanalysis для ARX-компонентов;
+- rotational cryptanalysis, если используются ARX-компоненты;
 - анализ алгебраической степени;
-- поиск фиксированных точек и циклов;
-- SAT/SMT- и MILP-модели для сокращённых раундов;
-- атаки на прообраз, второй прообраз и коллизии;
-- анализ сокращённых версий и запасов раундов.
+- поиск фиксированных точек и коротких циклов;
+- SAT/SMT- и MILP-анализ сокращённых раундов;
+- анализ прообразов, вторых прообразов и коллизий;
+- оценка запаса раундов.
 
-Нужно публиковать не только успешные тесты, но и отрицательные результаты, найденные смещения и ограничения.
+Все результаты, включая неудачные гипотезы и найденные слабости, должны фиксироваться в документации.
 
-## 10. Сравнение и контрольные реализации
+## 10. Сравнительные испытания
 
-SHA-X следует сравнивать с признанными алгоритмами при одинаковых условиях и одинаковой длине результата, где это возможно.
+Для контроля следует сравнивать SHA-X с SHA-512, SHA3-512, SHAKE256 с фиксированным размером выхода и BLAKE2b-512.
 
-Контрольный набор:
+Сравнение должно учитывать размер выхода, платформу, компилятор, оптимизацию, размер входных данных, задержку, пропускную способность, память и энергозатраты. Сравнивать результаты разной длины как эквивалентные некорректно.
 
-- SHA-512;
-- SHA3-512;
-- SHAKE256 с фиксированной длиной вывода;
-- BLAKE2b-512.
+## 11. Будущее применение в распределённом реестре
 
-Сравнивать нужно скорость, задержку, пропускную способность, использование памяти, размер кода и стоимость вычислений. Нельзя сравнивать 1024-битный результат SHA-X с 256-битным SHA-256 как будто это эквивалентные режимы.
+SHA-X может стать одним из компонентов экспериментального распределённого реестра, только если сама функция будет полностью определена и независимо оценена.
 
-## 11. Связь с будущей блокчейн-платформой
-
-Если SHA-X пройдёт исследовательские этапы, её можно будет рассматривать как один из криптографических компонентов распределённого реестра.
-
-Принципиально важно разделять:
+Отдельно проектируются:
 
 - хеширование транзакций и блоков;
-- цифровые подписи владельцев ключей;
-- протокол консенсуса;
-- сетевой транспорт и защиту от спама;
+- цифровые подписи;
+- консенсус;
+- сетевой протокол;
 - хранение состояния;
-- экономическую модель и правила эмиссии.
+- защита от спама и атак на доступность;
+- экономическая модель и эмиссия.
 
-SHA-X не является алгоритмом цифровой подписи и не обеспечивает консенсус. Замена хеш-функции не делает блокчейн безопасным автоматически.
+Хеш-функция не обеспечивает подписи, авторизацию или согласование состояния. Для дерева Меркла и различных типов объектов нужно использовать доменное разделение и однозначное кодирование.
 
-Для Merkle tree и идентификаторов разных типов должны использоваться отдельные Domain ID и каноническая сериализация данных. Формат транзакции и заголовка блока должен быть детерминированным: два узла обязаны получать один и тот же байтовый поток из одного и того же логического объекта.
+## 12. Следующие этапы
 
-## 12. Последовательность дальнейшей разработки
-
-- [x] Зафиксировать 64-битное машинное слово.
-- [x] Зафиксировать 1024-битный входной блок.
-- [x] Оформить исходную концепцию проекта.
-- [x] Подготовить предварительную математическую архитектуру.
-- [ ] Утвердить или изменить профиль: 2048-bit state / 1024-bit rate / 1024-bit digest.
-- [ ] Утвердить формат сообщения и Domain ID.
-- [ ] Спроектировать перестановку P_X.
-- [ ] Зафиксировать число раундов и константы.
-- [ ] Доказать биективность P_X.
-- [ ] Завершить нормативную спецификацию.
-- [ ] Подготовить независимую reference implementation.
-- [ ] Сгенерировать и опубликовать test vectors.
+- [x] Сохранить имя SHA-X.
+- [x] Зафиксировать целевую длину результата 1024 бита.
+- [x] Зафиксировать размер слова 64 бита.
+- [x] Зафиксировать размер входного блока 1024 бита.
+- [ ] Утвердить состояние 2048 бит и Sponge-режим.
+- [ ] Утвердить заголовок, padding и реестр доменов.
+- [ ] Спроектировать P_X.
+- [ ] Обосновать число раундов и константы.
+- [ ] Завершить спецификацию и контрольные примеры.
+- [ ] Реализовать независимый эталон.
 - [ ] Провести независимый криптоанализ.
 
-## 13. Критерии готовности спецификации
+## 13. Критерии завершённой спецификации
 
-SHA-X можно считать формально специфицированной только тогда, когда независимый разработчик сможет реализовать её без дополнительных пояснений автора.
+Разработчик, не участвовавший в проектировании, должен иметь возможность реализовать SHA-X без устных пояснений автора.
 
-Документ должен однозначно определять:
-
-1. Все входные и выходные форматы.
-2. Дополнение и обработку сообщений любой допустимой длины.
-3. Начальное состояние.
-4. Все раундовые операции и константы.
-5. Порядок обработки блоков.
-6. Сериализацию итогового результата.
-7. Тестовые векторы.
-8. Версионирование и разделение доменов.
+Спецификация должна полностью определить вход, длину, padding, состояние, начальные значения, все раундовые операции, константы, порядок блоков, выход, сериализацию, версии и тестовые векторы.
 
 ## 14. Научные источники
 
@@ -416,154 +382,146 @@ SHA-X можно считать формально специфицирован�
 
 # English Version
 
-## 1. Purpose
+## 1. Purpose and terminology
 
-This document records the preliminary mathematical architecture of SHA-X and establishes a common basis for further design, implementation and cryptanalysis.
+This specification records the current SHA-X decisions and defines a preliminary architecture for further mathematical design.
 
-The goal of this stage is not to declare a new algorithm complete. It is to turn the initial concept into a testable specification: define data and state dimensions, encoding rules, message-processing structure, unresolved parameters and the process for approving them.
+The project name is **SHA-X**. The target digest length is **1024 bits (128 bytes)**. “1024-bit” describes the digest size; it is not a separate algorithm name.
+
+The following dimensions must be distinguished:
+
+- **input block size** — bits processed in one step;
+- **internal state size** — bits transformed by the algorithm core;
+- **digest size** — bits returned as the hash value.
+
+These values may be equal, but they do not have to be.
 
 ## 2. Decision status
 
-Three decision labels are used:
+The document uses three labels:
 
-- **Confirmed** — already decided within the project.
-- **Proposed** — a candidate for the next research iteration; requires author approval.
-- **Undefined** — cannot yet be fixed safely or unambiguously.
+- **Confirmed** — agreed project decision.
+- **Proposed** — research candidate requiring further evaluation.
+- **Undefined** — not yet designed.
 
 ### 2.1 Confirmed parameters
 
 | Parameter | Value | Status |
 |---|---:|---|
+| Name | SHA-X | Confirmed |
+| Target digest length | 1024 bits | Confirmed |
 | Machine word size | 64 bits | Confirmed |
 | Input block size | 1024 bits | Confirmed |
-| Words per input block | 16 × 64 bits | Derived from the two parameters above |
-| Implementation orientation | 64-bit | Confirmed |
+| Words per input block | 16 × 64 bits | Derived from the parameters |
 
-**Novelty note.** The combination of 64-bit words and 1024-bit input blocks is already used by the SHA-512 family. These two dimensions alone therefore do not distinguish SHA-X. Any meaningful distinction must come from the complete construction: internal state, absorption mode, permutation, round functions, domain separation and formal properties.
-
-### 2.2 Proposed SHA-X-1024 profile
-
-The following is a candidate architecture for research. It is not considered finally approved.
+### 2.2 Proposed architecture profile
 
 | Parameter | Candidate | Status |
 |---|---:|---|
-| Internal state width | 2048 bits | Proposed |
-| Number of 64-bit state words | 32 | Proposed |
-| Absorption rate (r) | 1024 bits | Proposed |
-| Capacity (c) | 1024 bits | Proposed |
-| Digest size (d) | 1024 bits | Proposed |
-| Construction type | Sponge-like | Proposed |
+| Internal state | 2048 bits | Proposed |
+| State words | 32 × 64 bits | Proposed |
+| Rate | 1024 bits | Proposed |
+| Capacity | 1024 bits | Proposed |
+| Digest | 1024 bits | Confirmed |
+| Construction mode | Sponge-like | Proposed |
 | Main permutation | P_X: 2048 → 2048 bits | Undefined |
 | Round count | TBD | Undefined |
 
-The profile satisfies:
+For this candidate:
 
 \[
-b = r + c = 2048 = 1024 + 1024.
+b=r+c=2048=1024+1024.
 \]
 
-A 1024-bit digest contains 16 64-bit words.
+The digest length equals the rate:
 
-### 2.3 Why investigate a sponge construction?
+\[
+d=r=1024.
+\]
 
-A sponge construction divides its state into two parts:
-
-- **rate (r)** — the portion through which message blocks enter and output is extracted;
-- **capacity (c)** — the internal portion not directly exposed as output.
-
-For the SHA-X-1024 candidate, r = 1024 bits and c = 1024 bits are proposed, giving a 32-word state.
-
-The sponge is an established construction used, among other places, in SHA-3. Using the sponge mode alone is therefore not a new scientific contribution. The research task is to define the independent permutation P_X, establish the correctness of the selected mode and evaluate its cryptographic properties.
+**Novelty note:** 64-bit words and 1024-bit blocks are already used by SHA-512. SHA-X must therefore be distinguished by its complete construction and the mathematically evaluated properties of its internal transformation.
 
 ## 3. Mathematical notation
 
 Let:
 
-- \(w = 64\) — word size;
-- \(b = 2048\) — proposed state width;
-- \(r = 1024\) — proposed rate;
-- \(c = 1024\) — proposed capacity;
-- \(d = 1024\) — proposed digest size;
+- \(w=64\) — word size;
+- \(b=2048\) — proposed state width;
+- \(r=1024\) — proposed rate;
+- \(c=1024\) — proposed capacity;
+- \(d=1024\) — target digest length;
 - \(M\) — input message;
 - \(A\) — internal state;
-- \(P_X\) — the permutation to be designed.
+- \(P_X\) — permutation to be designed.
 
-All word operations use unsigned 64-bit values.
+All words are unsigned 64-bit values.
 
 ### 3.1 Word arithmetic
 
-For words \(x,y \in \{0,1\}^{64}\):
-
-- XOR: \(x \oplus y\) — bitwise exclusive OR;
-- AND: \(x \land y\) — bitwise AND;
-- NOT: \(\neg x\) — bitwise complement within 64 bits;
-- addition: \(x + y \pmod {2^{64}}\);
-- rotate right: \(\operatorname{ROTR}(x,n)\).
+For \(x,y\in\{0,1\}^{64}\), define XOR, AND, 64-bit NOT, addition modulo \(2^{64}\), and rotate-right:
 
 \[
 \operatorname{ROTR}(x,n)
 =
-(x \gg n) \lor (x \ll (64-n)),
-\quad 0 \le n < 64.
+(x\gg n)\lor(x\ll(64-n)),
+\quad 0\le n<64.
 \]
 
-An implementation must explicitly constrain arithmetic results to 64 bits. Addition overflow is part of the operation's definition, not an error.
+All implementations must use identical operation semantics. Addition overflow modulo \(2^{64}\) is intentional.
 
 ### 3.2 State representation
 
-The proposed state is an array of 32 words:
+The proposed state is:
 
 \[
-A = (A_0,A_1,\ldots,A_{31}).
+A=(A_0,A_1,\ldots,A_{31}),
 \]
 
-It contains exactly 2048 bits. The first 16 words form the rate portion, and the next 16 form the capacity portion:
+where each \(A_i\) is a 64-bit word.
+
+The state is divided as:
 
 \[
-A = A_{rate} \parallel A_{capacity}.
+A=A_{rate}\parallel A_{capacity},
 \]
 
-Both portions are 1024 bits wide.
+with each portion 1024 bits wide.
 
-## 4. Input-message encoding
+Word order and byte order must be identical across implementations. Big-endian serialization is proposed: the most significant byte first.
 
-To avoid ambiguity between messages and different application modes, a fixed header is proposed.
+## 4. Message format
 
-### 4.1 Header format
+For a byte-oriented API, the input is a byte sequence \(M\). Its bit length is:
 
-For candidate version 0.1:
+\[
+L_M=8\cdot |M|.
+\]
+
+A fixed header and domain identifier are proposed to distinguish messages from different application contexts.
+
+### 4.1 Preliminary header
 
 | Field | Size | Encoding |
 |---|---:|---|
 | Magic | 32 bits | ASCII SHAX |
 | Version | 8 bits | 0x01 |
-| Function identifier | 8 bits | 0x01 for SHA-X-1024 |
-| Domain identifier | 32 bits | Unsigned integer, big-endian |
-| Message length | 128 bits | Length in bits, big-endian |
+| Profile identifier | 8 bits | 0x01 |
+| Domain ID | 32 bits | unsigned big-endian |
+| Message length | 128 bits | length in bits, big-endian |
 
-All integer fields use big-endian encoding: the most significant byte comes first.
+The length field contains \(L_M\), not the length of the header plus message.
 
-For a byte-oriented input API, message length is:
-
-\[
-L = 8 \cdot |M|,
-\]
-
-where \(|M|\) is the message length in bytes. The value of L must fit in the unsigned 128-bit field.
-
-The complete pre-padding input is:
+The complete encoded value is:
 
 \[
-N = Header \parallel M.
+N=Header\parallel M.
 \]
 
-The header format is provisional. It must be checked for compatibility with the selected padding rule and for ambiguity under future extensions.
+This header is a proposal. Its exact format must be fixed before stable test vectors are published.
 
 ### 4.2 Domain separation
 
-The domain identifier must distinguish different data types even when their byte contents are identical.
-
-Provisional registry:
+A Domain ID separates different data types. The preliminary registry is:
 
 | Domain ID | Purpose |
 |---:|---|
@@ -574,117 +532,103 @@ Provisional registry:
 | 0x00000005 | Merkle tree internal node |
 | 0x00000006 | State root |
 
-This registry is a proposal. Values must be reserved and documented before protocol use. Merkle trees will additionally require unambiguous node-type encoding and element lengths.
+The registry requires approval. Protocol objects also require canonical serialization: the same logical object must always map to the same byte sequence.
 
 ## 5. Message padding
 
-A padding rule of the form \(pad10^*1\) is considered as a candidate: append an initial 1 bit, then zero or more zero bits, then a final 1 bit so that the total length is a multiple of the rate.
+Sponge padding \(pad10^*1\) is considered as a candidate.
 
-Let the length of \(N\) be \(L\) bits. Define:
+Let the bit length of \(N\) be \(L\). Define:
 
 \[
-k = (-L-2) \bmod 1024,
+k=(-L-2)\bmod 1024,
 \]
 
-where k is the smallest non-negative value. Then:
+where k is the smallest non-negative integer. Then:
 
 \[
-Pad(N) = N \parallel 1 \parallel 0^k \parallel 1.
+Pad(N)=N\parallel 1\parallel 0^k\parallel 1.
 \]
 
 The resulting length is a multiple of 1024 bits.
 
-**Note:** The padding rule must be frozen together with the exact header format and tested at boundary lengths. Padding must not change after public test vectors are released without changing the algorithm version.
+The rule must be implemented identically in every language. Tests must cover lengths around block boundaries: 0, 1, 1023, 1024, 1025 bits, as well as multi-block messages. The header is part of the sequence being padded.
 
-## 6. Proposed absorption and output mode
+## 6. Proposed processing mode
 
-Only the external mode is defined at this stage. The permutation \(P_X\) remains undefined.
+This section describes the external sponge candidate. It is not a complete specification until permutation \(P_X\) has been defined.
 
 ### 6.1 Initial state
 
-The candidate initial state is:
+Candidate:
 
 \[
-A^{(0)} = 0^{2048}.
+A^{(0)}=0^{2048}.
 \]
 
-This is a proposal, not an approved decision. A fixed public IV may also be investigated, but its derivation and encoding must be transparent and reproducible.
+The zero initial state is a proposal. A fixed public IV with a documented derivation may be considered instead. The choice must be justified, unambiguous and reproducible.
 
 ### 6.2 Absorption
 
-The padded message is split into blocks \(B_i\) of 1024 bits.
-
-Each block is interpreted as 16 words:
-
-\[
-B_i = (m_0,m_1,\ldots,m_{15}).
-\]
+The padded sequence is split into blocks \(B_i\), each 1024 bits long.
 
 For each block:
 
-1. XOR the block into the first 16 state words.
-2. Do not directly modify the capacity portion during message injection.
-3. Apply the full permutation \(P_X\) to all 32 words.
-
-Vector form:
-
 \[
-A_{rate} \leftarrow A_{rate} \oplus B_i,
+A_{rate}\leftarrow A_{rate}\oplus B_i,
 \]
 
-\[
-A \leftarrow P_X(A).
-\]
-
-Blocks are processed strictly sequentially.
-
-### 6.3 Squeezing
-
-For a candidate digest of 1024 bits, serialize the first 16 words of the final state:
+then the full permutation is applied:
 
 \[
-Digest = A_0 \parallel A_1 \parallel \cdots \parallel A_{15}.
+A\leftarrow P_X(A).
 \]
 
-Each word is serialized as 8 bytes in big-endian order.
+Each block is interpreted as 16 words of 64 bits. Blocks are processed sequentially.
 
-This defines only the external output scheme. The digest cannot be considered a SHA-X result until permutation \(P_X\) has been designed and fixed.
+### 6.3 Digest extraction
 
-## 7. Permutation P_X — the central unfinished component
-
-The permutation must be a bijective mapping:
+After the final block, the proposed output is the first 1024 bits of the state:
 
 \[
-P_X : \{0,1\}^{2048} \rightarrow \{0,1\}^{2048}.
+Digest=A_0\parallel A_1\parallel\cdots\parallel A_{15}.
 \]
 
-It must accept 32 words of 64 bits and return 32 words of the same size.
+Each word is serialized as 8 big-endian bytes. The total output is exactly 128 bytes.
 
-### 7.1 Design requirements
+This output definition becomes normative only after word ordering, permutation and test vectors are finalized.
 
-The final construction must specify:
+## 7. Permutation P_X — unfinished core
 
-- the exact round sequence;
-- nonlinear transformations;
-- diffusion operations;
-- word-index permutation;
-- round constants or their generation algorithm;
-- round count and security-margin rationale;
-- exact operation order and parameters.
+A bijective transformation is required:
+
+\[
+P_X:\{0,1\}^{2048}\rightarrow\{0,1\}^{2048}.
+\]
+
+The permutation accepts and returns an array of 32 64-bit words.
+
+### 7.1 Required specification elements
+
+The final definition must include:
+
+1. exact round count;
+2. exact equation for each round;
+3. nonlinear functions;
+4. operations that diffuse changes between words;
+5. word-index permutation;
+6. round constants and their derivation;
+7. operation order;
+8. proof of bijectivity;
+9. justification of the security margin.
 
 ### 7.2 Research directions
 
-The following components may be investigated:
+ARX transformations, nonlinear Boolean functions, inter-word diffusion, word permutations and hybrid designs may be investigated.
 
-- ARX combinations: addition modulo \(2^{64}\), rotations and XOR;
-- nonlinear Boolean functions;
-- inter-word diffusion;
-- permutations of 32 words;
-- symmetric and asymmetric round schedules.
+A collection of XORs, rotations and additions must not automatically be considered secure. Every candidate must be analyzed for differential and linear characteristics, algebraic properties and structural weaknesses.
 
-A random collection of operations must not be treated as a secure permutation. Bijectivity must be established, and differential, linear, algebraic and other structural properties must be investigated.
-
-### 7.3 Undefined components
+### 7.3 Current status
 
 | Component | Status |
 |---|---|
@@ -693,121 +637,102 @@ A random collection of operations must not be treated as a secure permutation. B
 | Round constants | Undefined |
 | Word schedule | Undefined |
 | Bijectivity proof | Not available |
-| Reduced-round cryptanalysis | Not performed |
+| Reduced-round analysis | Not performed |
 | Full-construction cryptanalysis | Not performed |
 
-Until this section contains exact formulas, an independent SHA-X implementation is not possible.
+Until P_X is fully defined, no implementation can be considered conformant to the SHA-X specification.
 
 ## 8. Preliminary security reference points
 
-If the proposed sponge profile is analyzed in an ideal-permutation model, the parameters \(c=1024\) and \(d=1024\) give the following classical generic-attack reference points:
+For an idealized sponge model with \(c=1024\) and \(d=1024\), classical generic-attack reference points are approximately:
 
-- collisions: on the order of \(2^{512}\);
-- preimages: on the order of \(2^{1024}\).
+- collision search — \(2^{512}\);
+- preimage search — up to the order of \(2^{1024}\) in the idealized model.
 
-These are idealized mode-level estimates, not proven properties of SHA-X. Actual security depends on the quality of \(P_X\), implementation correctness, the attack model and every construction detail. A structural weakness can significantly reduce these estimates.
+These are idealized mode-level estimates, not proven SHA-X properties. Actual security depends on the permutation, mode details, encoding and potential structural attacks.
 
-Digest length must not be confused with security strength. A 1024-bit output alone does not guarantee 512-bit collision resistance.
+Digest length alone must not be used as evidence of security. A 1024-bit output does not guarantee 512-bit collision resistance if the underlying construction is weak.
 
-## 9. Cryptanalysis and testing plan
+## 9. Testing and cryptanalysis plan
 
-Statistical tests are necessary, but they do not prove cryptographic security. They must be supplemented with structural cryptanalysis.
+### 9.1 Correctness
 
-### 9.1 Functional correctness
-
-- empty message;
-- messages of 1 and 2 bytes;
-- lengths around the rate boundary: 127, 128 and 129 bytes;
+- empty input;
+- 1- and 2-byte messages;
+- lengths around 1024-bit block boundaries;
 - multiple full blocks;
-- long inputs;
-- deterministic output;
-- identical messages under different Domain IDs;
-- big-endian serialization tests;
-- overflow and message-length boundary tests.
+- long messages;
+- deterministic results;
+- distinct Domain IDs for identical messages;
+- big-endian serialization;
+- length-boundary tests.
 
 ### 9.2 Statistical investigations
 
-- distribution of zero and one bits;
+- zero/one bit distribution;
 - output-byte frequencies;
 - avalanche behavior;
-- input/output bit correlation;
-- dependence on the position of a changed input bit;
-- repeated and structured-input testing.
+- input/output bit correlations;
+- effect of the changed input-bit position;
+- repeated and structured messages.
 
-### 9.3 Cryptanalysis
+Statistical tests do not prove cryptographic security. They reveal only some possible defects and must be accompanied by cryptanalysis.
+
+### 9.3 Structural cryptanalysis
 
 - differential analysis;
 - linear analysis;
 - search for low-probability differential characteristics;
-- rotational cryptanalysis for ARX components;
+- rotational cryptanalysis if ARX components are used;
 - algebraic-degree analysis;
-- fixed-point and cycle searches;
-- SAT/SMT and MILP models for reduced-round variants;
-- preimage, second-preimage and collision attacks;
-- reduced-round analysis and round-security margin.
+- fixed-point and short-cycle searches;
+- SAT/SMT and MILP analysis of reduced-round variants;
+- preimage, second-preimage and collision analysis;
+- round-security margin assessment.
 
-Negative results, identified biases and limitations must be published alongside successful tests.
+All results, including failed hypotheses and discovered weaknesses, should be recorded.
 
-## 10. Comparisons and control implementations
+## 10. Comparative evaluation
 
-SHA-X should be compared with established algorithms under equivalent conditions and, where possible, equal output lengths.
+SHA-X should be compared with SHA-512, SHA3-512, SHAKE256 with a fixed output size, and BLAKE2b-512.
 
-Suggested baselines:
+Comparisons must control for output size, platform, compiler, optimization, input sizes, latency, throughput, memory and energy use. Results with different digest sizes must not be presented as equivalent.
 
-- SHA-512;
-- SHA3-512;
-- SHAKE256 with a fixed output length;
-- BLAKE2b-512.
+## 11. Future distributed-ledger use
 
-Compare speed, latency, throughput, memory use, code size and computational cost. A 1024-bit SHA-X result must not be compared with a 256-bit SHA-256 result as if they were equivalent configurations.
+SHA-X may become one component of an experimental distributed ledger only after the hash function is fully specified and independently evaluated.
 
-## 11. Relationship to a future blockchain platform
-
-If SHA-X passes the research stages, it may be considered as one cryptographic component of a distributed ledger.
-
-The following responsibilities must remain separate:
+The following must be designed separately:
 
 - transaction and block hashing;
-- digital signatures by key owners;
-- consensus protocol;
-- network transport and spam protection;
+- digital signatures;
+- consensus;
+- network protocol;
 - state storage;
-- economic model and issuance rules.
+- spam and availability protection;
+- economic model and issuance.
 
-SHA-X is not a digital-signature algorithm and does not provide consensus. Replacing a hash function does not automatically make a blockchain secure.
+A hash function does not provide signatures, authorization or state agreement. Merkle trees and different object types require domain separation and unambiguous encoding.
 
-Merkle trees and different identifier types should use distinct Domain IDs and canonical data serialization. Transaction and block-header formats must be deterministic: two nodes must derive the same byte sequence from the same logical object.
+## 12. Next steps
 
-## 12. Next development steps
-
-- [x] Fix the 64-bit machine word.
-- [x] Fix the 1024-bit input block.
-- [x] Document the initial project concept.
-- [x] Prepare a preliminary mathematical architecture.
-- [ ] Approve or revise the profile: 2048-bit state / 1024-bit rate / 1024-bit digest.
-- [ ] Approve the message format and Domain IDs.
-- [ ] Design permutation P_X.
-- [ ] Fix the round count and constants.
-- [ ] Establish P_X bijectivity.
-- [ ] Complete the normative specification.
-- [ ] Prepare an independent reference implementation.
-- [ ] Generate and publish test vectors.
+- [x] Keep the name SHA-X.
+- [x] Fix the target digest length at 1024 bits.
+- [x] Fix the word size at 64 bits.
+- [x] Fix the input block size at 1024 bits.
+- [ ] Approve the 2048-bit state and sponge mode.
+- [ ] Approve the header, padding and domain registry.
+- [ ] Design P_X.
+- [ ] Justify the round count and constants.
+- [ ] Complete the specification and test examples.
+- [ ] Implement an independent reference version.
 - [ ] Conduct independent cryptanalysis.
 
-## 13. Specification-completion criteria
+## 13. Completion criteria
 
-SHA-X can be considered formally specified only when an independent developer can implement it without additional explanations from the author.
+A developer who did not participate in the design must be able to implement SHA-X without oral explanations from the author.
 
-The document must unambiguously define:
-
-1. All input and output formats.
-2. Padding and processing for every permitted message length.
-3. Initial state.
-4. All round operations and constants.
-5. Block-processing order.
-6. Final-output serialization.
-7. Test vectors.
-8. Versioning and domain separation.
+The specification must fully define inputs, lengths, padding, state, initial values, all round operations, constants, block ordering, output, serialization, versioning and test vectors.
 
 ## 14. Scientific references
 
